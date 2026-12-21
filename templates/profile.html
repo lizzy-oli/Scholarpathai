@@ -1,0 +1,246 @@
+{% extends "base.html" %}
+
+{% block title %}Student Profile | ScholarPath AI{% endblock %}
+{% block page_heading %}Student Profile & Qualifications{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Manage Your Academic Profile</h1>
+    <p class="page-subtitle">
+      ScholarPath AI uses these criteria to compute your eligibility scores and match recommendations.
+      Data is stored locally in your private SQLite database (<code>scholarpath.db</code>).
+    </p>
+  </div>
+</div>
+
+<div style="display: grid; grid-template-columns: 1.8fr 1.2fr; gap: 28px; align-items: start;">
+
+  <!-- Left: Profile Form -->
+  <div class="card" style="border-top: 5px solid var(--emerald-600);">
+    <h3 style="font-size: 18px; margin-bottom: 6px;">Profile & Criteria Settings</h3>
+    <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 24px;">
+      Only enter details relevant to scholarship criteria. No passwords or Aadhaar numbers are collected.
+    </p>
+
+    <form method="POST" action="{{ url_for('profile') }}">
+
+      <!-- Section: Personal Information -->
+      <div style="font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 1.2px; color: var(--emerald-700); margin-bottom: 12px;">
+        1. Personal Details
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 18px;">
+        <div class="form-group">
+          <label class="form-label" for="profName">Full Name</label>
+          <input type="text"
+                 id="profName"
+                 name="name"
+                 class="form-control"
+                 placeholder="e.g. Ananya Sharma"
+                 value="{{ profile.name or '' }}">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="profEmail">Email Address (Optional)</label>
+          <input type="email"
+                 id="profEmail"
+                 name="email"
+                 class="form-control"
+                 placeholder="student@university.edu"
+                 value="{{ profile.email or '' }}">
+        </div>
+      </div>
+
+      <!-- Section: Academic Details -->
+      <div style="font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 1.2px; color: var(--emerald-700); margin-bottom: 12px; padding-top: 10px; border-top: 1px solid var(--border-light);">
+        2. Academic Background
+      </div>
+
+      <div class="form-group" style="margin-bottom: 16px;">
+        <label class="form-label" for="profCourse">Course & Specialization</label>
+        <input type="text"
+               id="profCourse"
+               name="course"
+               class="form-control"
+               placeholder="e.g. B.Tech Computer Science & Engineering"
+               value="{{ profile.course or '' }}"
+               required>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 16px;">
+        <div class="form-group">
+          <label class="form-label" for="profLevel">Education Level</label>
+          <select id="profLevel" name="level" class="form-control">
+            {% for lvl in ['Undergraduate', 'Postgraduate', 'PhD', 'Diploma'] %}
+              <option value="{{ lvl }}" {% if profile.level == lvl %}selected{% endif %}>{{ lvl }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="profField">Field of Study</label>
+          <select id="profField" name="field" class="form-control">
+            {% for f in ['Engineering', 'Science', 'Medicine', 'Commerce', 'Arts', 'Law', 'All'] %}
+              <option value="{{ f }}" {% if profile.field == f %}selected{% endif %}>{{ f }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="profYear">Study Year</label>
+          <select id="profYear" name="study_year" class="form-control">
+            {% for yr in ['1st Year', '2nd Year', '3rd Year', '4th Year', 'Final Year'] %}
+              <option value="{{ yr }}" {% if profile.study_year == yr %}selected{% endif %}>{{ yr }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px;">
+        <div class="form-group">
+          <label class="form-label" for="profMarks">Qualifying Marks Percentage (%)</label>
+          <input type="number"
+                 id="profMarks"
+                 name="marks_percentage"
+                 class="form-control"
+                 placeholder="e.g. 82.5"
+                 step="0.01"
+                 min="0"
+                 max="100"
+                 value="{{ profile.marks_percentage or '' }}"
+                 required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="profCgpa">CGPA (out of 10.0)</label>
+          <input type="number"
+                 id="profCgpa"
+                 name="cgpa"
+                 class="form-control"
+                 placeholder="e.g. 8.25"
+                 step="0.01"
+                 min="0"
+                 max="10"
+                 value="{{ profile.cgpa or '' }}">
+        </div>
+      </div>
+
+      <!-- Section: Socio-Economic & Domicile Details -->
+      <div style="font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 1.2px; color: var(--emerald-700); margin-bottom: 12px; padding-top: 10px; border-top: 1px solid var(--border-light);">
+        3. Eligibility Criteria & Means
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 20px;">
+        <div class="form-group">
+          <label class="form-label" for="profState">Home State Domicile</label>
+          <select id="profState" name="state" class="form-control">
+            {% set states = [
+              'Karnataka', 'Maharashtra', 'Delhi', 'Tamil Nadu', 'Uttar Pradesh',
+              'Kerala', 'Telangana', 'West Bengal', 'Andhra Pradesh', 'Gujarat',
+              'Rajasthan', 'Madhya Pradesh', 'Punjab', 'Bihar', 'Odisha', 'Assam',
+              'Haryana', 'Other State'
+            ] %}
+            {% for st in states %}
+              <option value="{{ st }}" {% if profile.state == st %}selected{% endif %}>{{ st }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="profCat">Category</label>
+          <select id="profCat" name="category" class="form-control">
+            {% for c in ['General', 'OBC', 'SC', 'ST', 'EWS'] %}
+              <option value="{{ c }}" {% if profile.category == c %}selected{% endif %}>{{ c }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="profGender">Gender</label>
+          <select id="profGender" name="gender" class="form-control">
+            {% for g in ['Female', 'Male', 'Other'] %}
+              <option value="{{ g }}" {% if profile.gender == g %}selected{% endif %}>{{ g }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group" style="margin-bottom: 24px;">
+        <label class="form-label" for="profIncome">Annual Gross Family Income (₹)</label>
+        <input type="number"
+               id="profIncome"
+               name="annual_income"
+               class="form-control"
+               placeholder="e.g. 350000"
+               step="5000"
+               min="0"
+               value="{{ profile.annual_income or '' }}"
+               required>
+        <small style="color: var(--text-muted); font-size: 11.5px; margin-top: 4px;">
+          As declared on your Revenue Authority / Tahsildar Income Certificate.
+        </small>
+      </div>
+
+      <button type="submit" class="btn btn-primary" style="width: 100%; height: 46px;">
+        <span>Save Profile & Recalculate Matches</span>
+        <span>💾</span>
+      </button>
+    </form>
+  </div>
+
+  <!-- Right: Real-time Matches Based on this Profile -->
+  <div style="display: flex; flex-direction: column; gap: 24px;">
+
+    <div class="card" style="background: linear-gradient(135deg, var(--navy-900), var(--emerald-950)); color: #ffffff;">
+      <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--emerald-300); font-weight: 700; margin-bottom: 6px;">
+        Active Match Summary
+      </div>
+      <h3 style="color: #ffffff; font-size: 20px; margin-bottom: 12px;">
+        {{ profile.name or "Student" }}'s Scorecard
+      </h3>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px;">
+        <div style="background: rgba(255, 255, 255, 0.08); padding: 12px; border-radius: var(--radius-md);">
+          <div style="font-size: 11px; color: #cbd5e1;">Academic Score</div>
+          <div style="font-size: 18px; font-weight: 800; color: #ffffff;">
+            {{ profile.marks_percentage or '82.5' }}%
+          </div>
+        </div>
+        <div style="background: rgba(255, 255, 255, 0.08); padding: 12px; border-radius: var(--radius-md);">
+          <div style="font-size: 11px; color: #cbd5e1;">Annual Income</div>
+          <div style="font-size: 18px; font-weight: 800; color: #ffffff;">
+            ₹{{ "{:,.0f}".format(profile.annual_income or 350000) }}
+          </div>
+        </div>
+      </div>
+      <p style="font-size: 12.5px; color: #cbd5e1; line-height: 1.5;">
+        Whenever you update your marks or income above, all recommendations across the platform automatically refresh.
+      </p>
+    </div>
+
+    <!-- Live Matches Card -->
+    <div class="card">
+      <h3 style="font-size: 16px; font-weight: 700; margin-bottom: 14px;">Instant Scholarship Matches</h3>
+      <div style="display: flex; flex-direction: column; gap: 10px;">
+        {% for m in matches[:6] %}
+          <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; background: var(--bg-subtle); border-radius: var(--radius-md);">
+            <div style="flex: 1; padding-right: 10px;">
+              <a href="{{ url_for('scholarship_detail', scholarship_id=m.scholarship.id) }}" style="font-weight: 700; font-size: 13px; color: var(--navy-900);">
+                {{ m.scholarship.name }}
+              </a>
+              <div style="font-size: 11px; color: var(--text-muted);">
+                {{ m.scholarship.award_amount }}
+              </div>
+            </div>
+            <span class="badge {% if m.is_eligible %}badge-emerald{% else %}badge-warning{% endif %}">
+              {{ m.match_score }}% Match
+            </span>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+
+  </div>
+
+</div>
+{% endblock %}

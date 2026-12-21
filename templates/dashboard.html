@@ -1,0 +1,293 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard | ScholarPath AI{% endblock %}
+{% block page_heading %}Scholarship Intelligence Dashboard{% endblock %}
+
+{% block content %}
+<!-- Welcome & Hero Banner -->
+<section class="hero-banner">
+  <div class="hero-content">
+    <span class="hero-tag">✨ Personalized Opportunity Engine</span>
+    <h1 class="hero-title">
+      Welcome back{% if current_profile.name %}, <span>{{ current_profile.name }}</span>{% endif %}!
+    </h1>
+    <p class="hero-desc">
+      Your profile is currently evaluated against <b>{{ total_catalog_count }} curated scholarship schemes</b>.
+      You have <strong style="color: var(--emerald-400);">{{ fully_eligible_count }} fully matching scholarships</strong>
+      and <strong>{{ potential_count }} potential opportunities</strong> requiring minor document verifications.
+    </p>
+    <div class="hero-actions">
+      <a href="{{ url_for('scholarships') }}" class="btn btn-primary">
+        <span>Explore All Opportunities</span>
+        <span>→</span>
+      </a>
+      <a href="{{ url_for('eligibility_checker') }}" class="btn btn-secondary">
+        <span>Check Scheme Eligibility</span>
+        <span>⚖️</span>
+      </a>
+      <a href="{{ url_for('profile') }}" class="btn btn-secondary" style="background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.25); color: #ffffff;">
+        <span>Update Profile Criteria</span>
+        <span>✏️</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- Quick Match Status Dial -->
+  <div style="background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.15); border-radius: var(--radius-xl); padding: 22px 28px; text-align: center; backdrop-filter: blur(8px); min-width: 200px; display: none; @media(min-width: 900px){display: block;}">
+    <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--emerald-300); font-weight: 700;">Top Eligibility Match</div>
+    <div style="font-size: 48px; font-weight: 800; color: #ffffff; line-height: 1.2; margin: 6px 0;">
+      {{ recommendations[0].match_score if recommendations else 0 }}%
+    </div>
+    <div style="font-size: 12px; color: #cbd5e1; max-width: 170px; margin: 0 auto;">
+      {{ recommendations[0].scholarship.name if recommendations else 'No scholarships found' }}
+    </div>
+  </div>
+</section>
+
+<!-- Statistics Metric Grid -->
+<section class="stats-grid">
+  <!-- Stat 1: Total Catalog -->
+  <div class="stat-card">
+    <div class="stat-icon emerald">🏛️</div>
+    <div>
+      <div class="stat-number">{{ total_catalog_count }}</div>
+      <div class="stat-label">Scholarships Available</div>
+      <span class="stat-trend">Govt, Private & International</span>
+    </div>
+  </div>
+
+  <!-- Stat 2: Fully Matching -->
+  <div class="stat-card">
+    <div class="stat-icon emerald">🎯</div>
+    <div>
+      <div class="stat-number">{{ fully_eligible_count }}</div>
+      <div class="stat-label">High-Probability Matches</div>
+      <span class="stat-trend">Satisfies marks & income</span>
+    </div>
+  </div>
+
+  <!-- Stat 3: Tracked Applications -->
+  <div class="stat-card">
+    <div class="stat-icon navy">📋</div>
+    <div>
+      <div class="stat-number">{{ tracker_stats.total }}</div>
+      <div class="stat-label">In Your Application Tracker</div>
+      <a href="{{ url_for('tracker') }}" class="stat-trend" style="color: var(--navy-700);">View active pipeline →</a>
+    </div>
+  </div>
+
+  <!-- Stat 4: Potential Funding Value -->
+  <div class="stat-card">
+    <div class="stat-icon purple">💰</div>
+    <div>
+      <div class="stat-number">₹12.5L+</div>
+      <div class="stat-label">Cumulative Aid Value Pool</div>
+      <span class="stat-trend" style="color: #6d28d9;">Tuition waivers + grants</span>
+    </div>
+  </div>
+</section>
+
+<!-- Main Dashboard 2-Column Layout -->
+<div style="display: grid; grid-template-columns: 2fr 1.15fr; gap: 28px; align-items: start;">
+
+  <!-- Left Column: Top Recommended Scholarships -->
+  <div>
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+      <div>
+        <h3 style="font-size: 20px; font-weight: 800; color: var(--navy-900);">Recommended For Your Profile</h3>
+        <p style="font-size: 13px; color: var(--text-muted);">
+          Calculated based on your marks ({{ current_profile.marks_percentage or '82.5' }}%), state ({{ current_profile.state or 'Karnataka' }}), and income.
+        </p>
+      </div>
+      <a href="{{ url_for('scholarships') }}" class="btn btn-secondary btn-sm">
+        View All {{ total_catalog_count }} →
+      </a>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 16px;">
+      {% for rec in recommendations %}
+        {% set s = rec.scholarship %}
+        {% set ev = rec.evaluation %}
+        {% set is_saved = s.id in saved_ids %}
+
+        <div class="card" style="padding: 22px; position: relative; border-left: 5px solid {% if ev.is_eligible %}var(--emerald-500){% elif ev.match_score >= 60 %}#f59e0b{% else %}#ef4444{% endif %};">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 10px;">
+            <div>
+              <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
+                <span class="card-provider">{{ s.provider }}</span>
+                <span class="badge badge-emerald">{{ s.award_type }}</span>
+              </div>
+              <h4 style="font-size: 17px; margin-bottom: 4px;">
+                <a href="{{ url_for('scholarship_detail', scholarship_id=s.id) }}" style="color: var(--navy-900); text-decoration: none;">
+                  {{ s.name }}
+                </a>
+              </h4>
+            </div>
+
+            <!-- Bookmark Button -->
+            <button class="save-btn js-toggle-save {% if is_saved %}saved{% endif %}"
+                    data-id="{{ s.id }}"
+                    title="{% if is_saved %}Saved in tracker — click to remove{% else %}Save to application tracker{% endif %}">
+              {% if is_saved %}★{% else %}☆{% endif %}
+            </button>
+          </div>
+
+          <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 14px; line-height: 1.5;">
+            {{ s.description }}
+          </p>
+
+          <!-- Key Metrics Grid -->
+          <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; background: var(--bg-subtle); padding: 12px 16px; border-radius: var(--radius-md); margin-bottom: 14px;">
+            <div>
+              <div class="meta-label">Award Value</div>
+              <div class="meta-value amount">{{ s.award_amount }}</div>
+            </div>
+            <div>
+              <div class="meta-label">Deadline</div>
+              <div class="meta-value">{{ s.deadline_label }}</div>
+            </div>
+            <div>
+              <div class="meta-label">Match Score</div>
+              <div class="meta-value" style="color: {% if ev.match_score >= 80 %}var(--emerald-600){% elif ev.match_score >= 60 %}#b45309{% else %}#b91c1c{% endif %};">
+                {{ ev.match_score }}% Match
+              </div>
+            </div>
+          </div>
+
+          <!-- Bottom Action Buttons -->
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+            <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+              <span class="badge {% if ev.is_eligible %}badge-emerald{% else %}badge-warning{% endif %}">
+                {{ ev.verdict }}
+              </span>
+              <span class="badge badge-navy">Level: {{ s.level | join(', ') }}</span>
+            </div>
+
+            <div style="display: flex; gap: 8px;">
+              <a href="{{ url_for('eligibility_checker', id=s.id) }}" class="btn btn-secondary btn-sm">
+                <span>View Criteria Check</span>
+                <span>⚖️</span>
+              </a>
+              <a href="{{ url_for('scholarship_detail', scholarship_id=s.id) }}" class="btn btn-primary btn-sm">
+                <span>Details & Apply</span>
+                <span>↗</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Right Column: Profile Summary & Deadlines -->
+  <div style="display: flex; flex-direction: column; gap: 24px;">
+
+    <!-- Active Profile Card -->
+    <div class="card" style="border-top: 4px solid var(--emerald-600);">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+        <h3 style="font-size: 16px; font-weight: 700;">Student Profile Snapshot</h3>
+        <a href="{{ url_for('profile') }}" class="btn btn-secondary btn-sm" style="font-size: 11px; padding: 4px 8px;">
+          Edit Details ✏️
+        </a>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 10px; font-size: 13px;">
+        <div style="display: flex; justify-content: space-between; padding-bottom: 8px; border-bottom: 1px solid var(--border-subtle);">
+          <span style="color: var(--text-muted);">Name:</span>
+          <strong>{{ current_profile.name or "Demo Student" }}</strong>
+        </div>
+        <div style="display: flex; justify-content: space-between; padding-bottom: 8px; border-bottom: 1px solid var(--border-subtle);">
+          <span style="color: var(--text-muted);">Course / Degree:</span>
+          <strong>{{ current_profile.course or "B.Tech Engineering" }}</strong>
+        </div>
+        <div style="display: flex; justify-content: space-between; padding-bottom: 8px; border-bottom: 1px solid var(--border-subtle);">
+          <span style="color: var(--text-muted);">Academic Score:</span>
+          <strong style="color: var(--emerald-700);">
+            {{ current_profile.marks_percentage or '82.5' }}% ({{ current_profile.cgpa or '8.25' }} CGPA)
+          </strong>
+        </div>
+        <div style="display: flex; justify-content: space-between; padding-bottom: 8px; border-bottom: 1px solid var(--border-subtle);">
+          <span style="color: var(--text-muted);">Home State / Domicile:</span>
+          <strong>{{ current_profile.state or "Karnataka" }}</strong>
+        </div>
+        <div style="display: flex; justify-content: space-between; padding-bottom: 8px; border-bottom: 1px solid var(--border-subtle);">
+          <span style="color: var(--text-muted);">Social Category:</span>
+          <span class="badge badge-navy">{{ current_profile.category or "General" }}</span>
+        </div>
+        <div style="display: flex; justify-content: space-between; padding-bottom: 8px; border-bottom: 1px solid var(--border-subtle);">
+          <span style="color: var(--text-muted);">Annual Family Income:</span>
+          <strong>₹{{ "{:,.0f}".format(current_profile.annual_income or 350000) }}</strong>
+        </div>
+      </div>
+
+      <div style="margin-top: 18px; padding: 12px; background: var(--emerald-50); border-radius: var(--radius-md); font-size: 12px; color: var(--emerald-800);">
+        💡 <b>Tip:</b> Keeping your marks and income certificate details up-to-date ensures accurate eligibility calculations.
+      </div>
+    </div>
+
+    <!-- Application Tracker Mini-Pipeline -->
+    <div class="card">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+        <h3 style="font-size: 16px; font-weight: 700;">Active Tracker Pipeline</h3>
+        <a href="{{ url_for('tracker') }}" style="font-size: 12px; font-weight: 700; color: var(--emerald-700);">
+          Manage All →
+        </a>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px;">
+        <div style="background: var(--navy-50); padding: 10px; border-radius: var(--radius-md); text-align: center;">
+          <div style="font-size: 18px; font-weight: 800; color: var(--navy-900);">{{ tracker_stats.Saved }}</div>
+          <div style="font-size: 11px; color: var(--text-muted);">Saved</div>
+        </div>
+        <div style="background: var(--emerald-50); padding: 10px; border-radius: var(--radius-md); text-align: center;">
+          <div style="font-size: 18px; font-weight: 800; color: var(--emerald-700);">{{ tracker_stats.Applied }}</div>
+          <div style="font-size: 11px; color: var(--emerald-800);">Applied</div>
+        </div>
+        <div style="background: #fffbeb; padding: 10px; border-radius: var(--radius-md); text-align: center;">
+          <div style="font-size: 18px; font-weight: 800; color: #b45309;">{{ tracker_stats['Under Review'] }}</div>
+          <div style="font-size: 11px; color: #92400e;">In Review</div>
+        </div>
+      </div>
+
+      {% if tracked_apps %}
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+          {% for app in tracked_apps %}
+            <div style="padding: 10px 12px; background: var(--bg-subtle); border-radius: var(--radius-sm); display: flex; justify-content: space-between; align-items: center;">
+              <div>
+                <div style="font-size: 12.5px; font-weight: 700; color: var(--navy-900);">{{ app.scholarship_name }}</div>
+                <div style="font-size: 11px; color: var(--text-muted);">Deadline: {{ app.deadline or 'Open' }}</div>
+              </div>
+              <span class="badge badge-navy" style="font-size: 10px;">{{ app.status }}</span>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div style="text-align: center; padding: 20px 10px; color: var(--text-muted); font-size: 12.5px;">
+          No scholarships tracked yet. Click the <b>☆</b> bookmark button on any scholarship to start tracking!
+        </div>
+      {% endif %}
+    </div>
+
+    <!-- Upcoming Deadlines Card -->
+    <div class="card">
+      <h3 style="font-size: 16px; font-weight: 700; margin-bottom: 14px;">Upcoming Application Deadlines</h3>
+      <div style="display: flex; flex-direction: column; gap: 10px;">
+        {% for s in upcoming_deadlines %}
+          <div style="display: flex; justify-content: space-between; align-items: center; padding-bottom: 8px; border-bottom: 1px solid var(--border-subtle); font-size: 12.5px;">
+            <div style="flex: 1; padding-right: 10px;">
+              <a href="{{ url_for('scholarship_detail', scholarship_id=s.id) }}" style="font-weight: 600; color: var(--navy-900);">
+                {{ s.name }}
+              </a>
+              <div style="font-size: 11px; color: var(--text-muted);">{{ s.provider }}</div>
+            </div>
+            <span class="badge badge-warning" style="white-space: nowrap;">
+              📅 {{ s.deadline_label }}
+            </span>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}

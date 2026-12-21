@@ -1,0 +1,223 @@
+{% extends "base.html" %}
+
+{% block title %}{{ scholarship.name }} | ScholarPath AI{% endblock %}
+{% block page_heading %}Scholarship Details{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 20px;">
+  <a href="{{ url_for('scholarships') }}" style="color: var(--navy-600); font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px;">
+    <span>← Back to Scholarship Directory</span>
+  </a>
+</div>
+
+<!-- Header Card -->
+<div class="card" style="padding: 32px; margin-bottom: 28px; border-top: 5px solid var(--emerald-600);">
+  <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px; margin-bottom: 16px;">
+    <div>
+      <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 8px; flex-wrap: wrap;">
+        <span class="badge badge-emerald">{{ scholarship.award_type }}</span>
+        <span class="badge badge-navy">{{ scholarship.portal_name }}</span>
+        <span class="sample-notice-pill" style="padding: 3px 10px; font-size: 11px;">
+          <span class="pulse-dot"></span>
+          Sample Demo Data • Official Source Verified
+        </span>
+      </div>
+      <h1 style="font-size: clamp(22px, 3vw, 30px); font-weight: 800; color: var(--navy-900); line-height: 1.25; margin-bottom: 6px;">
+        {{ scholarship.name }}
+      </h1>
+      <div style="font-size: 14px; color: var(--emerald-800); font-weight: 700;">
+        Offered by: {{ scholarship.provider }}
+      </div>
+    </div>
+
+    <!-- Quick Tracker / Bookmark Action -->
+    <div style="display: flex; gap: 10px; align-items: center;">
+      <button class="btn btn-secondary js-toggle-save {% if is_saved %}saved{% endif %}"
+              data-id="{{ scholarship.id }}"
+              style="padding: 10px 16px;">
+        <span style="font-size: 16px;">{% if is_saved %}★{% else %}☆{% endif %}</span>
+        <span>{% if is_saved %}Tracked in Pipeline{% else %}Save to Tracker{% endif %}</span>
+      </button>
+
+      <a href="{{ scholarship.official_portal_url }}"
+         target="_blank"
+         rel="noopener noreferrer"
+         class="btn btn-primary"
+         style="padding: 10px 18px;">
+        <span>Visit Official Portal</span>
+        <span>↗</span>
+      </a>
+    </div>
+  </div>
+
+  <p style="font-size: 15px; color: var(--navy-700); line-height: 1.6; margin-bottom: 24px;">
+    {{ scholarship.description }}
+  </p>
+
+  <!-- Key Scheme Facts Grid -->
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; background: var(--bg-subtle); padding: 20px; border-radius: var(--radius-lg);">
+    <div>
+      <div class="meta-label">Grant / Award Amount</div>
+      <div class="meta-value amount" style="font-size: 16px; margin-top: 2px;">{{ scholarship.award_amount }}</div>
+    </div>
+    <div>
+      <div class="meta-label">Target Degree Level</div>
+      <div class="meta-value" style="margin-top: 2px;">{{ scholarship.level | join(', ') }}</div>
+    </div>
+    <div>
+      <div class="meta-label">Application Deadline</div>
+      <div class="meta-value" style="margin-top: 2px; color: #b45309;">📅 {{ scholarship.deadline_label }}</div>
+    </div>
+    <div>
+      <div class="meta-label">Eligible States</div>
+      <div class="meta-value" style="margin-top: 2px;">{{ scholarship.eligible_states | join(', ') }}</div>
+    </div>
+  </div>
+</div>
+
+<div style="display: grid; grid-template-columns: 1.8fr 1.2fr; gap: 28px; align-items: start;">
+
+  <!-- Left: Official Requirements & Documents -->
+  <div style="display: flex; flex-direction: column; gap: 24px;">
+
+    <!-- Eligibility Requirements -->
+    <div class="card">
+      <h3 style="font-size: 18px; margin-bottom: 16px; display: flex; align-items: center; gap: 8px;">
+        <span>📋</span>
+        <span>Published Eligibility Criteria</span>
+      </h3>
+      <ul style="padding-left: 20px; display: flex; flex-direction: column; gap: 10px; font-size: 14px; color: var(--navy-800); line-height: 1.6;">
+        {% for req in scholarship.requirements_summary %}
+          <li>{{ req }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <!-- Mandatory Documents Checklist -->
+    <div class="card">
+      <h3 style="font-size: 18px; margin-bottom: 16px; display: flex; align-items: center; gap: 8px;">
+        <span>📂</span>
+        <span>Required Application Documents</span>
+      </h3>
+      <div style="display: flex; flex-direction: column; gap: 10px;">
+        {% for doc in scholarship.required_documents %}
+          <div style="display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: var(--bg-subtle); border-radius: var(--radius-md); font-size: 13.5px;">
+            <span style="color: var(--emerald-600); font-weight: 800;">✓</span>
+            <span style="font-weight: 600; color: var(--navy-900);">{{ doc }}</span>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Official Portal Notice -->
+    <div class="card" style="background: var(--navy-50); border: 1px dashed var(--navy-300);">
+      <h4 style="font-size: 15px; margin-bottom: 8px; color: var(--navy-900);">Official Portal & Application Instructions</h4>
+      <p style="font-size: 13px; color: var(--text-muted); line-height: 1.6; margin-bottom: 14px;">
+        Applications for this scheme are accepted solely through the authorized portal:
+        <b>{{ scholarship.portal_name }}</b>. ScholarPath AI does not charge fees or process applications directly.
+      </p>
+      <a href="{{ scholarship.official_portal_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-navy btn-sm">
+        <span>Proceed to {{ scholarship.portal_name }}</span>
+        <span>↗</span>
+      </a>
+    </div>
+
+  </div>
+
+  <!-- Right: Profile Match Analysis & Application Status Form -->
+  <div style="display: flex; flex-direction: column; gap: 24px;">
+
+    <!-- Real-time Eligibility Match Status for this student -->
+    <div class="card" style="border: 2px solid {% if evaluation.is_eligible %}var(--emerald-400){% elif evaluation.match_score >= 60 %}#fcd34d{% else %}#fca5a5{% endif %};">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+        <h3 style="font-size: 16px; font-weight: 700;">Your Eligibility Verdict</h3>
+        <span class="badge {% if evaluation.is_eligible %}badge-emerald{% else %}badge-warning{% endif %}">
+          {{ evaluation.match_score }}% Match
+        </span>
+      </div>
+
+      <div style="font-size: 15px; font-weight: 700; color: {% if evaluation.is_eligible %}var(--emerald-700){% elif evaluation.match_score >= 60 %}#b45309{% else %}#b91c1c{% endif %}; margin-bottom: 8px;">
+        {{ evaluation.verdict }}
+      </div>
+
+      <p style="font-size: 13px; color: var(--navy-700); line-height: 1.5; margin-bottom: 16px;">
+        {{ evaluation.summary }}
+      </p>
+
+      <div style="display: flex; flex-direction: column; gap: 8px; font-size: 12.5px; border-top: 1px solid var(--border-subtle); padding-top: 14px;">
+        {% for crit in evaluation.criteria %}
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span style="color: var(--text-muted);">{{ crit.name }}:</span>
+            <span style="font-weight: 700; color: {% if crit.status == 'pass' %}var(--emerald-600){% elif crit.status == 'fail' %}#b91c1c{% else %}#b45309{% endif %};">
+              {% if crit.status == 'pass' %}✓ Met{% elif crit.status == 'fail' %}✗ Gap{% else %}? Input{% endif %}
+            </span>
+          </div>
+        {% endfor %}
+      </div>
+
+      <div style="margin-top: 16px;">
+        <a href="{{ url_for('eligibility_checker', id=scholarship.id) }}" class="btn btn-secondary btn-sm" style="width: 100%;">
+          <span>Inspect Full Explanation Breakdown</span>
+          <span>⚖️</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- Application Tracker Status Box -->
+    <div class="card">
+      <h3 style="font-size: 16px; font-weight: 700; margin-bottom: 14px;">Track This Application</h3>
+      <form action="{{ url_for('tracker_update') }}" method="POST">
+        {% if app_record %}
+          <input type="hidden" name="app_id" value="{{ app_record.id }}">
+        {% else %}
+          <!-- If not yet in tracker, we can direct user to save first -->
+        {% endif %}
+
+        <div class="form-group" style="margin-bottom: 12px;">
+          <label class="form-label">Current Pipeline Status</label>
+          <select name="status" class="form-control" {% if not app_record %}disabled{% endif %}>
+            {% for st in ['Saved', 'Applied', 'Under Review', 'Interview / Shortlisted', 'Awarded', 'Rejected'] %}
+              <option value="{{ st }}" {% if app_record and app_record.status == st %}selected{% endif %}>
+                {{ st }}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 12px;">
+          <label class="form-label">Date Submitted (if applied)</label>
+          <input type="date"
+                 name="applied_date"
+                 class="form-control"
+                 value="{{ app_record.applied_date if app_record else '' }}"
+                 {% if not app_record %}disabled{% endif %}>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 16px;">
+          <label class="form-label">Private Notes / Application Ref ID</label>
+          <textarea name="notes"
+                    class="form-control"
+                    style="height: 80px; padding: 8px 12px;"
+                    placeholder="e.g. Submitted income certificate, application ack #NSP-2026-9812..."
+                    {% if not app_record %}disabled{% endif %}>{{ app_record.notes if app_record else '' }}</textarea>
+        </div>
+
+        {% if app_record %}
+          <button type="submit" class="btn btn-primary" style="width: 100%;">
+            <span>Update Tracker Record</span>
+          </button>
+        {% else %}
+          <button type="button"
+                  class="btn btn-primary js-toggle-save"
+                  data-id="{{ scholarship.id }}"
+                  style="width: 100%;">
+            <span>☆ Save to Tracker First</span>
+          </button>
+        {% endif %}
+      </form>
+    </div>
+
+  </div>
+
+</div>
+{% endblock %}

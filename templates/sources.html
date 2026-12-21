@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+
+{% block title %}Official Portals & Sources | ScholarPath AI{% endblock %}
+{% block page_heading %}Official Verification Portals & Data Disclosure{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Official Sources & Verification Directory</h1>
+    <p class="page-subtitle">
+      Direct access to government ministries, statutory councils, and verified scholarship foundations.
+    </p>
+  </div>
+</div>
+
+<!-- Prominent Transparency & Demo Data Disclosure -->
+<div class="card" style="background: linear-gradient(135deg, #ecfdf5 0%, #f0fdf4 100%); border: 2px solid var(--emerald-400); padding: 28px; margin-bottom: 32px;">
+  <div style="display: flex; gap: 16px; align-items: flex-start;">
+    <div style="width: 48px; height: 48px; background: var(--emerald-600); color: #ffffff; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 24px; flex-shrink: 0;">
+      ✓
+    </div>
+    <div>
+      <h3 style="font-size: 19px; color: var(--emerald-950); margin-bottom: 8px;">
+        Demonstration Data & Official Integrity Policy
+      </h3>
+      <p style="font-size: 14px; color: var(--emerald-900); line-height: 1.6; margin-bottom: 12px;">
+        All scholarship records, eligibility parameters, income limits, and cutoff percentages in ScholarPath AI
+        are <b>structured demonstration models</b> crafted from published public notifications.
+        ScholarPath AI does not charge application fees, issue admissions, or evaluate official scholarship decisions.
+      </p>
+      <p style="font-size: 13px; color: var(--emerald-800); line-height: 1.6;">
+        Always verify scheme-specific timelines, domicile provisions, and document formats directly on the official portal links listed below before applying.
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- Grid of Verified Official Portals -->
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px;">
+  {% for portal in portals %}
+    <div class="card" style="display: flex; flex-direction: column; justify-content: space-between;">
+      <div>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+          <div style="width: 44px; height: 44px; background: var(--bg-subtle); border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; font-size: 22px;">
+            {{ portal.icon }}
+          </div>
+          <span class="badge badge-navy">{{ portal.tag }}</span>
+        </div>
+
+        <h3 style="font-size: 17px; margin-bottom: 6px; color: var(--navy-900);">
+          {{ portal.name }}
+        </h3>
+
+        <p style="font-size: 13px; color: var(--text-muted); line-height: 1.5; margin-bottom: 20px;">
+          {{ portal.description }}
+        </p>
+      </div>
+
+      <div style="border-top: 1px solid var(--border-subtle); padding-top: 14px;">
+        <a href="{{ portal.url }}"
+           target="_blank"
+           rel="noopener noreferrer"
+           class="btn btn-secondary btn-sm"
+           style="width: 100%; justify-content: space-between;">
+          <span>Visit Official Portal</span>
+          <span>↗</span>
+        </a>
+      </div>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

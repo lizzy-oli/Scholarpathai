@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+
+{% block title %}Application Tracker | ScholarPath AI{% endblock %}
+{% block page_heading %}Scholarship Application Tracker{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Application Pipeline & Tracker</h1>
+    <p class="page-subtitle">
+      Manage deadlines, track progress, record reference numbers, and organize your submissions.
+    </p>
+  </div>
+  <a href="{{ url_for('scholarships') }}" class="btn btn-primary btn-sm">
+    <span>+ Find More Scholarships</span>
+  </a>
+</div>
+
+<!-- Status Filter Pills -->
+<div class="tracker-status-pills">
+  <a href="{{ url_for('tracker', status='All') }}"
+     class="status-pill {% if status_filter == 'All' %}active{% endif %}">
+    <span>All Applications</span>
+    <span class="badge" style="background: rgba(0,0,0,0.15);">{{ total_tracked }}</span>
+  </a>
+  <a href="{{ url_for('tracker', status='Saved') }}"
+     class="status-pill {% if status_filter == 'Saved' %}active{% endif %}">
+    <span>📌 Saved</span>
+    <span class="badge" style="background: rgba(0,0,0,0.15);">{{ tracker_stats.Saved }}</span>
+  </a>
+  <a href="{{ url_for('tracker', status='Applied') }}"
+     class="status-pill {% if status_filter == 'Applied' %}active{% endif %}">
+    <span>📝 Applied</span>
+    <span class="badge" style="background: rgba(0,0,0,0.15);">{{ tracker_stats.Applied }}</span>
+  </a>
+  <a href="{{ url_for('tracker', status='Under Review') }}"
+     class="status-pill {% if status_filter == 'Under Review' %}active{% endif %}">
+    <span>⏳ Under Review</span>
+    <span class="badge" style="background: rgba(0,0,0,0.15);">{{ tracker_stats['Under Review'] }}</span>
+  </a>
+  <a href="{{ url_for('tracker', status='Interview / Shortlisted') }}"
+     class="status-pill {% if status_filter == 'Interview / Shortlisted' %}active{% endif %}">
+    <span>🎯 Shortlisted</span>
+    <span class="badge" style="background: rgba(0,0,0,0.15);">{{ tracker_stats['Interview / Shortlisted'] }}</span>
+  </a>
+  <a href="{{ url_for('tracker', status='Awarded') }}"
+     class="status-pill {% if status_filter == 'Awarded' %}active{% endif %}">
+    <span>🏆 Awarded</span>
+    <span class="badge" style="background: rgba(0,0,0,0.15);">{{ tracker_stats.Awarded }}</span>
+  </a>
+  <a href="{{ url_for('tracker', status='Rejected') }}"
+     class="status-pill {% if status_filter == 'Rejected' %}active{% endif %}">
+    <span>❌ Closed</span>
+    <span class="badge" style="background: rgba(0,0,0,0.15);">{{ tracker_stats.Rejected }}</span>
+  </a>
+</div>
+
+{% if applications %}
+  <!-- Table View Card -->
+  <div class="tracker-table-card">
+    <table class="tracker-table">
+      <thead>
+        <tr>
+          <th>Scholarship & Provider</th>
+          <th>Award Value</th>
+          <th>Status</th>
+          <th>Target / Applied Date</th>
+          <th>Notes & References</th>
+          <th style="text-align: right;">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for app in applications %}
+          <tr>
+            <td style="max-width: 280px;">
+              <a href="{{ url_for('scholarship_detail', scholarship_id=app.scholarship_id) }}" style="font-weight: 700; color: var(--navy-900);">
+                {{ app.scholarship_name }}
+              </a>
+              <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 2px;">
+                {{ app.provider }}
+              </div>
+            </td>
+
+            <td style="font-weight: 700; color: var(--emerald-700);">
+              {{ app.award_amount }}
+            </td>
+
+            <td>
+              {% if app.status == 'Saved' %}
+                <span class="badge badge-navy">📌 Saved</span>
+              {% elif app.status == 'Applied' %}
+                <span class="badge badge-emerald">📝 Applied</span>
+              {% elif app.status == 'Under Review' %}
+                <span class="badge badge-warning">⏳ Under Review</span>
+              {% elif app.status == 'Interview / Shortlisted' %}
+                <span class="badge badge-warning" style="background: #fdf2f8; color: #9d174d; border-color: #fbcfe8;">🎯 Shortlisted</span>
+              {% elif app.status == 'Awarded' %}
+                <span class="badge badge-emerald" style="background: #ecfdf5; color: #047857; font-size: 12px;">🏆 Awarded</span>
+              {% else %}
+                <span class="badge badge-danger">❌ Closed</span>
+              {% endif %}
+            </td>
+
+            <td>
+              {% if app.applied_date %}
+                <div style="font-weight: 600;">Submitted: {{ app.applied_date }}</div>
+              {% else %}
+                <div style="color: var(--text-muted); font-size: 12px;">Deadline: {{ app.deadline or 'Open' }}</div>
+              {% endif %}
+            </td>
+
+            <td style="max-width: 260px; font-size: 12.5px; color: var(--navy-700);">
+              {{ app.notes or 'No notes recorded yet.' }}
+            </td>
+
+            <td style="text-align: right; white-space: nowrap;">
+              <div style="display: inline-flex; gap: 8px;">
+                <!-- Edit Button (Opens Modal) -->
+                <button type="button"
+                        class="btn btn-secondary btn-sm"
+                        onclick="openEditModal({{ app.id }}, '{{ app.status }}', '{{ (app.notes or '') | replace('\'', '\\\'') | replace('\n', ' ') }}', '{{ app.applied_date or '' }}')"
+                        title="Update status & notes">
+                  <span>Edit</span>
+                  <span>✏️</span>
+                </button>
+
+                <!-- Delete Button -->
+                <form action="{{ url_for('tracker_delete', app_id=app.id) }}" method="POST" style="display: inline;" onsubmit="return confirm('Remove this scholarship from your tracker?');">
+                  <button type="submit" class="btn btn-danger btn-sm" title="Remove from tracker">
+                    <span>✕</span>
+                  </button>
+                </form>
+              </div>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <!-- Empty State -->
+  <div class="card" style="text-align: center; padding: 60px 24px;">
+    <div style="font-size: 48px; margin-bottom: 16px;">📋</div>
+    <h3 style="font-size: 20px; margin-bottom: 8px;">No applications in this category</h3>
+    <p style="color: var(--text-muted); font-size: 14px; max-width: 480px; margin: 0 auto 24px;">
+      Track upcoming deadlines, draft submissions, and awarded grants by saving scholarships from the catalog.
+    </p>
+    <a href="{{ url_for('scholarships') }}" class="btn btn-primary">
+      <span>Browse Scholarships to Track</span>
+      <span>→</span>
+    </a>
+  </div>
+{% endif %}
+
+<!-- Edit Application Tracker Modal -->
+<div id="editTrackerModal" class="modal-overlay">
+  <div class="modal-content">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+      <h3 style="font-size: 18px; font-weight: 800;">Update Tracker Progress</h3>
+      <button type="button" onclick="closeEditModal()" style="background: none; border: none; font-size: 20px; cursor: pointer; color: var(--navy-600);">✕</button>
+    </div>
+
+    <form action="{{ url_for('tracker_update') }}" method="POST">
+      <input type="hidden" name="app_id" id="modalAppId">
+
+      <div class="form-group" style="margin-bottom: 16px;">
+        <label class="form-label" for="modalStatus">Pipeline Status</label>
+        <select name="status" id="modalStatus" class="form-control">
+          <option value="Saved">📌 Saved (Planning to apply)</option>
+          <option value="Applied">📝 Applied (Submitted to official portal)</option>
+          <option value="Under Review">⏳ Under Review (Verification ongoing)</option>
+          <option value="Interview / Shortlisted">🎯 Interview / Shortlisted</option>
+          <option value="Awarded">🏆 Awarded / Approved</option>
+          <option value="Rejected">❌ Rejected / Not Selected</option>
+        </select>
+      </div>
+
+      <div class="form-group" style="margin-bottom: 16px;">
+        <label class="form-label" for="modalAppliedDate">Date Submitted (Optional)</label>
+        <input type="date" name="applied_date" id="modalAppliedDate" class="form-control">
+      </div>
+
+      <div class="form-group" style="margin-bottom: 24px;">
+        <label class="form-label" for="modalNotes">Application Notes / Acknowledgement ID</label>
+        <textarea name="notes"
+                  id="modalNotes"
+                  class="form-control"
+                  style="height: 100px; padding: 10px;"
+                  placeholder="Record portal registration numbers, document submission dates, interview instructions..."></textarea>
+      </div>
+
+      <div style="display: flex; justify-content: flex-end; gap: 12px;">
+        <button type="button" class="btn btn-secondary" onclick="closeEditModal()">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Updates</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

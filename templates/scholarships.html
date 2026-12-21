@@ -1,0 +1,200 @@
+{% extends "base.html" %}
+
+{% block title %}Explore Scholarships | ScholarPath AI{% endblock %}
+{% block page_heading %}Scholarship Directory & Search{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Explore Verified Scholarships</h1>
+    <p class="page-subtitle">
+      Filter government, private foundation, and international schemes against your criteria.
+    </p>
+  </div>
+  <div style="display: flex; gap: 10px;">
+    <a href="{{ url_for('eligibility_checker') }}" class="btn btn-secondary btn-sm">
+      <span>Compare All Criteria</span>
+      <span>⚖️</span>
+    </a>
+  </div>
+</div>
+
+<!-- Search and Working Filters Toolbar -->
+<div class="filter-toolbar">
+  <div class="filter-grid">
+    <!-- Search Query -->
+    <div class="form-group">
+      <label class="form-label" for="liveSearchInput">Search by Name or Keyword</label>
+      <input type="text"
+             id="liveSearchInput"
+             name="q"
+             class="form-control"
+             placeholder="e.g. Central Sector, Pragati, Reliance, DAAD..."
+             value="{{ query }}">
+    </div>
+
+    <!-- Category Filter -->
+    <div class="form-group">
+      <label class="form-label" for="filterCategory">Applicant Category</label>
+      <select id="filterCategory" name="category" class="form-control">
+        <option value="All" {% if not cat_filter or cat_filter == 'All' %}selected{% endif %}>All Categories</option>
+        <option value="General" {% if cat_filter == 'General' %}selected{% endif %}>General</option>
+        <option value="OBC" {% if cat_filter == 'OBC' %}selected{% endif %}>OBC</option>
+        <option value="SC" {% if cat_filter == 'SC' %}selected{% endif %}>SC</option>
+        <option value="ST" {% if cat_filter == 'ST' %}selected{% endif %}>ST</option>
+        <option value="EWS" {% if cat_filter == 'EWS' %}selected{% endif %}>EWS</option>
+      </select>
+    </div>
+
+    <!-- Level Filter -->
+    <div class="form-group">
+      <label class="form-label" for="filterLevel">Education Level</label>
+      <select id="filterLevel" name="level" class="form-control">
+        <option value="All" {% if not level_filter or level_filter == 'All' %}selected{% endif %}>All Levels</option>
+        <option value="Undergraduate" {% if level_filter == 'Undergraduate' %}selected{% endif %}>Undergraduate (UG)</option>
+        <option value="Postgraduate" {% if level_filter == 'Postgraduate' %}selected{% endif %}>Postgraduate (PG)</option>
+        <option value="PhD" {% if level_filter == 'PhD' %}selected{% endif %}>Doctoral / PhD</option>
+        <option value="Diploma" {% if level_filter == 'Diploma' %}selected{% endif %}>Diploma</option>
+      </select>
+    </div>
+
+    <!-- State Domicile Filter -->
+    <div class="form-group">
+      <label class="form-label" for="filterState">Home State Domicile</label>
+      <select id="filterState" name="state" class="form-control">
+        <option value="All" {% if not state_filter or state_filter == 'All' %}selected{% endif %}>All States (Pan-India)</option>
+        <option value="Karnataka" {% if state_filter == 'Karnataka' %}selected{% endif %}>Karnataka</option>
+        <option value="Maharashtra" {% if state_filter == 'Maharashtra' %}selected{% endif %}>Maharashtra</option>
+      </select>
+    </div>
+
+    <!-- Income Ceiling Filter -->
+    <div class="form-group">
+      <label class="form-label" for="filterIncome">Income Limit</label>
+      <select id="filterIncome" name="income" class="form-control">
+        <option value="" {% if not income_filter %}selected{% endif %}>Any Income Limit</option>
+        <option value="250000" {% if income_filter == '250000' %}selected{% endif %}>Up to ₹2.5 Lakhs</option>
+        <option value="450000" {% if income_filter == '450000' %}selected{% endif %}>Up to ₹4.5 Lakhs</option>
+        <option value="800000" {% if income_filter == '800000' %}selected{% endif %}>Up to ₹8.0 Lakhs</option>
+      </select>
+    </div>
+
+    <!-- Reset Filters Button -->
+    <div class="form-group" style="justify-content: flex-end;">
+      <button type="button" class="btn btn-secondary" onclick="resetFilters()" style="height: 42px;">
+        <span>Reset</span>
+        <span>↺</span>
+      </button>
+    </div>
+  </div>
+
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border-subtle); font-size: 13px;">
+    <div id="resultsCountDisplay" style="font-weight: 700; color: var(--navy-800);">
+      Showing {{ scholarships_list|length }} of {{ total_count }} scholarships
+    </div>
+    <div style="color: var(--text-muted); font-size: 12px;">
+      💡 Tip: Cards automatically show your profile match readiness score.
+    </div>
+  </div>
+</div>
+
+<!-- Scholarship Cards Grid -->
+<div class="scholarship-grid" id="scholarshipsContainer">
+  {% for item in scholarships_list %}
+    {% set s = item.scholarship %}
+    {% set ev = item.evaluation %}
+    {% set is_saved = item.is_saved %}
+
+    <article class="scholarship-card"
+             data-name="{{ s.name | lower }}"
+             data-provider="{{ s.provider | lower }}"
+             data-desc="{{ s.description | lower }}"
+             data-categories="{{ s.eligible_categories | join(',') }}"
+             data-levels="{{ s.level | join(',') }}"
+             data-states="{{ s.eligible_states | join(',') }}"
+             data-income="{{ s.max_annual_income or '9999999' }}">
+
+      <div class="card-top">
+        <div>
+          <span class="card-provider">{{ s.provider }}</span>
+          <div style="display: flex; gap: 6px; margin-top: 4px; flex-wrap: wrap;">
+            <span class="badge badge-emerald">{{ s.award_type }}</span>
+            <span class="badge badge-navy">{{ s.level | join(', ') }}</span>
+          </div>
+        </div>
+
+        <!-- Interactive AJAX Bookmark / Save Button -->
+        <button class="save-btn js-toggle-save {% if is_saved %}saved{% endif %}"
+                data-id="{{ s.id }}"
+                title="{% if is_saved %}Saved in tracker — click to remove{% else %}Save to application tracker{% endif %}">
+          {% if is_saved %}★{% else %}☆{% endif %}
+        </button>
+      </div>
+
+      <h3 class="scholarship-title">
+        <a href="{{ url_for('scholarship_detail', scholarship_id=s.id) }}" style="color: inherit;">
+          {{ s.name }}
+        </a>
+      </h3>
+
+      <p class="scholarship-desc">
+        {{ s.description }}
+      </p>
+
+      <!-- Key Parameters Grid -->
+      <div class="scholarship-meta">
+        <div class="meta-item">
+          <span class="meta-label">Grant Amount</span>
+          <span class="meta-value amount">{{ s.award_amount }}</span>
+        </div>
+        <div class="meta-item">
+          <span class="meta-label">Application Deadline</span>
+          <span class="meta-value">{{ s.deadline_label }}</span>
+        </div>
+        <div class="meta-item">
+          <span class="meta-label">Min Academic Cutoff</span>
+          <span class="meta-value">
+            {% if s.min_marks_percent %}{{ s.min_marks_percent }}% marks{% else %}No strict cutoff{% endif %}
+          </span>
+        </div>
+        <div class="meta-item">
+          <span class="meta-label">Max Family Income</span>
+          <span class="meta-value">
+            {% if s.max_annual_income %}₹{{ "{:,.0f}".format(s.max_annual_income) }}/yr{% else %}No income limit{% endif %}
+          </span>
+        </div>
+      </div>
+
+      <!-- Live Match Score Meter -->
+      <div class="match-meter">
+        <div style="font-size: 11px; font-weight: 700; color: var(--navy-700); min-width: 80px;">
+          Match Fit:
+        </div>
+        <div class="match-bar-bg">
+          <div class="match-bar-fill {% if ev.match_score >= 80 %}high{% elif ev.match_score >= 60 %}medium{% else %}low{% endif %}"
+               style="width: {{ ev.match_score }}%;"></div>
+        </div>
+        <div class="match-score-text">
+          {{ ev.match_score }}%
+        </div>
+      </div>
+
+      <!-- Card Action Footer -->
+      <div class="card-footer">
+        <a href="{{ url_for('eligibility_checker', id=s.id) }}"
+           class="btn btn-secondary btn-sm"
+           title="Check detailed eligibility breakdown">
+          <span>Check Eligibility</span>
+          <span>⚖️</span>
+        </a>
+
+        <a href="{{ url_for('scholarship_detail', scholarship_id=s.id) }}"
+           class="btn btn-primary btn-sm">
+          <span>Full Details & Apply</span>
+          <span>↗</span>
+        </a>
+      </div>
+    </article>
+  {% endfor %}
+</div>
+{% endblock %}
